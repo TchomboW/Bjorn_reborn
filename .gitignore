@@ -135,3 +135,6 @@ $RECYCLE.BIN/
 
 scripts
 */certs/
+
+# Rust build artifacts
+rust/target/
