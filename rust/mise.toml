@@ -1,13 +1,13 @@
-# Omarchy-native dev workflow for the Bjorn Rust port.
+# Omarchy-native dev workflow for the Bjorn Rust workspace.
 # Run from this directory (rust/):  mise run verify
 [tasks.fmt]
 run = "cargo fmt --check"
 
 [tasks.lint]
-run = "cargo clippy"
+run = "cargo clippy --workspace --all-targets -- -D warnings"
 
 [tasks.test]
-run = "cargo test"
+run = "cargo test --workspace"
 
 [tasks.verify]
 description = "one-command verification: fmt + lint + test"

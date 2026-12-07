@@ -243,7 +243,7 @@ mod tests {
         let v = mgr.get_telemetry();
         // nmcli strength is 0-100; fallback bases are 85/100 with +/-2 jitter.
         // Upper bound 102 covers jitter; nmcli path cannot exceed 100.
-        assert!(v >= 0.0 && v <= 102.0, "telemetry {v} out of range");
+        assert!((0.0..=102.0).contains(&v), "telemetry {v} out of range");
     }
 
     #[test]
@@ -251,7 +251,10 @@ mod tests {
         let mut mock = MockConnectivityManager::new();
         for _ in 0..20 {
             let v = mock.get_telemetry();
-            assert!(v >= 95.0 && v <= 105.0, "mock telemetry {v} out of range");
+            assert!(
+                (95.0..=105.0).contains(&v),
+                "mock telemetry {v} out of range"
+            );
         }
     }
 
@@ -260,7 +263,7 @@ mod tests {
         let mut j = Jitter::new();
         for _ in 0..1000 {
             let v = j.uniform(-2.0, 2.0);
-            assert!(v >= -2.0 && v < 2.0);
+            assert!((-2.0..2.0).contains(&v));
         }
     }
 }

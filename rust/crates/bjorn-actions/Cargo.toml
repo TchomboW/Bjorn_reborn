@@ -1,0 +1,9 @@
+[package]
+name = "bjorn-actions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Reserved stub — dependencies re-added with the first ported module
+# (steal_files_ssh / smb / ftp / rdp / telnet / sql connectors).
+# No [dependencies] yet on purpose: keeps `cargo check` warning-free.

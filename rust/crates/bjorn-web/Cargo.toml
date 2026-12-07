@@ -1,0 +1,8 @@
+[package]
+name = "bjorn-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Reserved stub — dependencies (axum, tower-http, bjorn-core) re-added
+# with the livestatus web UI port. No [dependencies] yet on purpose.

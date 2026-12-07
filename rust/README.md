@@ -1,44 +1,73 @@
-# Bjorn Rust Port (engine core)
+# Bjorn — Rust rewrite (workspace)
 
-Side-by-side with the Python original: `../Bjorn.py` + `../bjorn_reborn/` remain
-the reference implementation; this directory is the Rust port.
+Rust port of the Bjorn_reborn Python network-recon engine, built to run
+fast on CPU-only hardware (validated on the Omarchy ThinkPad L14).
+Engine core + network scanner are ported and verified; the action
+plugins and web UI are reserved stubs for future batches.
 
-## Status
+## Layout
 
-| Python source | Rust module | Status |
+| crate | replaces | status |
 |---|---|---|
-| `bjorn_reborn/intel.py` | `src/intel.rs` | ✅ ported + parity tests |
-| `bjorn_reborn/connectivity.py` | `src/connectivity.rs` | ✅ ported + parity tests |
-| `bjorn_reborn/engine.py` | `src/engine.rs` | ✅ ported (sync mirror) |
-| `engine.py __main__` | `src/main.rs` | ✅ wired |
-| `Bjorn.py` (threads/display/webapp) | — | future phase |
-| `actions/*`, `utils/*`, display, webapp | — | future phase |
+| `bjorn-core` | `utils/shared.py`, `utils/comment.py`, `utils/logger.py`, `bjorn_reborn/{intel,connectivity,engine}.py`, netkb.csv state model, actions registry | ported — 41 tests |
+| `bjorn-scanner` | `actions/scanning.py`, `actions/nmap_vuln_scanner.py` | ported — 13 tests (+1 ignored live test) |
+| `bjorn-engine` | main entry point → typed CLI | ported |
+| `bjorn-actions` | `actions/*` (SSH/SMB/FTP/RDP/Telnet/SQL steal + connectors, IDLE) | reserved stub |
+| `bjorn-web` | `web/` livestatus UI | reserved stub |
 
-## Run & verify (Omarchy-native)
+## CLI
 
 ```bash
-cd rust
-mise run verify               # fmt + lint(clippy) + test — one command
-cargo run                     # orchestration loop (Ctrl-C to stop)
-cargo run -- --once           # single-iteration smoke test
-cargo run -- --mock --once    # mock telemetry (~100 ± 5)
-cargo run -- --iterations N   # bounded loop
+cargo build --release -p bjorn-engine
+./target/release/bjorn-engine [--dir data] [--debug] \
+    discover | vuln <ip> | connectivity | brain [--iterations N] | status | comment [--theme T]
 ```
 
-## Parity notes / documented deviations
+- `discover` — full async network sweep → netkb.csv + livestatus.csv update
+- `vuln <ip>` — nmap vulnerability scan (degrades cleanly without nmap)
+- `connectivity` — interface/best-path/telemetry report
+- `brain` — OS-driven orchestration loop (topology + intel state machine)
+- `status` / `comment` — netkb summary / comment-bank picker
 
-- **asyncio → sync**: stdlib `thread::sleep(2)` mirror; log/message formats match
-  the Python original so outputs can be diffed (`MODE TRANSITION: X -> Y`,
-  `!!! ANOMALY DETECTED !!! [Value: v]`, `[MOCK DISPLAY] Mode: M | Signal: v`,
-  `NETWORK TOPOLOGY CHANGE DETECTED: old -> new`).
-- **Zero crates**: `Cargo.toml` has no dependencies. Jitter uses a seeded
-  xorshift64 in place of Python's `random.uniform`.
-- **nmcli 5s timeout** mirrored via worker thread + `recv_timeout`
-  (Python: `asyncio.wait_for(..., timeout=5.0)`).
-- **`--once` / `--iterations N` / `--mock` flags**: dev/CI hatches; Python's
-  `__main__` runs the loop forever until KeyboardInterrupt.
-- **Topology monitor owns its connectivity view** (Python shares the instance;
-  `get_best_path` rescans per call, so observable behavior is identical).
-- **Anomaly branch does not record the observation** — exact Python parity.
-- Statistics are **population** sigma (divides by len), guards `< 5` and
-  `sigma == 0` mirrored exactly (intel.py).
+## Verify
+
+```bash
+mise run verify   # cargo fmt --check + clippy -D warnings + cargo test --workspace
+```
+
+## Faster than Python (documented)
+
+- **One async sweep replaces two scans**: 512-concurrent tokio TCP probes
+  with per-probe timeout + ping fallback, instead of `nmap -sn` followed by
+  a semaphore(8)-threaded port scan — and basic discovery needs no nmap
+  binary at all.
+- **Compile-time action registry**: `actions.json` is generated from a
+  `const` table; Python re-imported every action module per run.
+- **Typed CSV state model**: netkb rows are structs, not dict-of-dicts
+  shuffled through string keys.
+- **Release profile**: thin LTO, 1 codegen unit, stripped binaries.
+
+## Better than Python (documented deviations)
+
+- **netkb dead-marking fixed**: Python's `update_netkb` marked *every* row
+  dead after each scan; the Rust version implements the evident intent —
+  rows discovered this sweep are alive, previously-known rows that were
+  NOT discovered are marked dead.
+- **Comment bank never crashes**: the 59 KB bank is embedded as an asset;
+  a missing/malformed state file falls back to it (Python crashed without
+  the file).
+- **Discovery parsers are total**: malformed `ip` output lines are skipped,
+  never panic; interface name is taken from the token before `inet`
+  (correct for `ip -o -4 addr show` layout).
+- **Logging**: `RUST_LOG`-driven EnvFilter + daily-rotating file log
+  (Python: 5 MB × 2 rotation); the custom SUCCESS level renders as
+  `INFO` + `SUCCESS:` prefix because tracing has no custom levels.
+- **Connectivity telemetry**: nmcli WiFi strength when available
+  (5 s timeout), else the stable base + jitter — parity with the Python
+  mock's observable range.
+
+## Parity notes
+
+Behavioral parity with the Python original is preserved per module and
+tested (54 unit tests); every deliberate deviation is listed above and
+commented at the code site.

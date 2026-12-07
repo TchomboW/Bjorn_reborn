@@ -1,0 +1,16 @@
+[package]
+name = "bjorn-core"
+description = "Bjorn core: configuration, netkb state, action registry, comments, stats, logger, engine-brain (intel/connectivity/orchestrator state machine)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+csv.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true

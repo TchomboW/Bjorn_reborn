@@ -1,6 +1,37 @@
-[package]
-name = "bjorn-engine"
-version = "0.1.0"
-edition = "2021"
+[workspace]
+resolver = "2"
+members = ["crates/*"]
 
-[dependencies]
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+# upstream repo: https://github.com/TchomboW/Bjorn_reborn
+
+[workspace.dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+csv = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process", "signal", "io-util", "fs"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+bjorn-core = { path = "crates/bjorn-core" }
+bjorn-scanner = { path = "crates/bjorn-scanner" }
+
+# reserved for future batches (re-add when the module lands):
+# async-trait = "0.1"                          # actions trait objects
+# axum = "0.7"                                 # livestatus web UI
+# russh = "0.45"                               # SSH steal/connector actions
+# tower-http = { version = "0.5", features = ["fs"] }  # web static assets
+# bjorn-actions = { path = "crates/bjorn-actions" }
+# bjorn-web = { path = "crates/bjorn-web" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
